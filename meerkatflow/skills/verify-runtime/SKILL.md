@@ -35,7 +35,7 @@ For each item, in the running program:
 3. **Judge visuals yourself.** Open each screenshot you saved (read the image file) and compare it with the expected result: the element is there, the text and values are visible and not cut off, layout and alignment match, nothing that was visible before disappeared.
 4. Record the result: `pass` (observed matches expected), `fail` (observed differs: say what you saw), or `not measured` (reason and what is needed). "Did not try" is not a reason.
 
-Only what no tool in this session can observe goes to the user: frame timing in a throttled tab, screens behind permissions or accounts you do not have, hardware. Say exactly what they should look at and what the expected result is.
+Only what no tool in this session can observe goes to the user: frame timing in a throttled tab, screens behind permissions or accounts you do not have, hardware, and every screen item when no browser tool works (`meerkatflow:measure`, section 2). Say exactly what they should look at and what the expected result is. When they report back, set the item to `pass (user-checked)` or `fail (user-checked)` with their words as evidence.
 
 ## 4. Coverage
 

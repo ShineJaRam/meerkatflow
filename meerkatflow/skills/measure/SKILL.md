@@ -36,7 +36,21 @@ Use the port whose command line or cwd contains the **current worktree path**. I
 
 ## 2. Drive the browser
 
-Use the browser automation tool this session has: a browser extension's MCP tools, a Playwright-style CLI or REPL, a headless runner. Check which exist before saying the browser cannot be checked. Rules that hold for any of them:
+Probe these in order and use the first that works. Check each before saying the browser cannot be checked.
+
+1. **ego-browser** (ego lite): the `ego-browser` CLI exists and ego lite answers. Read `ego-browser skill` before the first call.
+2. **Aside CLI**: `aside repl "console.log((await listBrowserTabs()).length)"` prints a number. Read `aside guide repl` first. Measure with `aside repl` only; `aside exec` is Aside's own agent. A one-shot `aside repl "<code>"` closes its session when the command ends, so open the tab, act and check in the same call (120s limit, no `import`). `page.on('request' | 'console')` did not fire in 2026-10, so requests and console errors from the initial page load need the next tool.
+3. **Playwright**: the project has it (`npx --no-install playwright --version`) or Playwright MCP tools are loaded. Scripts rerun unchanged, the page renders in a real browser, console and requests are captured from the first load, the viewport resizes. Its browser starts without the user's sign-ins: log in inside the script or load a saved `storageState`.
+4. **Claude in Chrome** (`mcp__claude-in-chrome__*`): the user's own Chrome and sign-ins, but its tabs run hidden (no animation frames or CSS transitions, screenshots can be blank, coordinate clicks may not reach the page) and each JS call has a time limit. Last resort, or when the check needs the user's signed-in Chrome.
+
+Move down without asking when a tool is missing, not running, keeps failing after one retry, or cannot do what the item needs. Say in one line which tool you used and why the ones above it were skipped.
+
+**None works.** Keep going with what needs no browser, then hand the screen to the user:
+- Check what the screen depends on without one: the requests and responses behind it (section 5), server logs.
+- Ask the user once whether to add a tool, naming it and what it changes, e.g. Playwright MCP for Claude Code: `claude mcp add playwright npx @playwright/mcp@latest`, usable from the next session. Never add a project dependency for a check.
+- Until then each screen item is `not measured — no browser tool`. Give the user a numbered checklist per item: URL, steps, expected result, and for a value that is hard to read on screen a console snippet that prints JSON. Record their answers as theirs (`user-checked`), not as your observation.
+
+Rules that hold for any tool:
 
 - **Right machine.** The browser must run on the machine serving `localhost`. A remote browser gets connection refused.
 - **Rerunnable script.** A bug that is hard to trigger or will be reproduced again, and any check over several pages or states, goes in one script file `<docs>/measure/<topic>.<ext>` when the tool runs scripts: open the page → install console and fetch capture → the steps → print console errors, failed requests and the checked values → save a screenshot at each step that matters. The same file is the repro before the fix and the check after it. A tool without scripts: write the steps as a numbered list and follow them exactly both times.

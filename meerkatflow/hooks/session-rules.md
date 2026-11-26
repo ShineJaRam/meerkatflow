@@ -45,7 +45,7 @@ MEERKATFLOW RULES ACTIVE. They hold for every reply in this session until the us
 
 ## Skills (meerkatflow)
 - A one- or two-file edit the user spelled out → edit directly, no skill
-- New feature/behavior change → `meerkatflow:brainstorm` → `meerkatflow:spec` → `meerkatflow:plan` → `meerkatflow:execute` (ends with `meerkatflow:verifying-against-criteria`, 90+ required, then `meerkatflow:verify-runtime` in the running app). Start brainstorm on your own whenever the request leaves something non-trivial open, even if no skill was named; the user can say to skip it
+- New feature/behavior change → `meerkatflow:brainstorm` → `meerkatflow:spec` → `meerkatflow:plan` → `meerkatflow:execute` (ends with `meerkatflow:verifying-against-criteria`, 90+ required, then `meerkatflow:verify-runtime` in the running app, then `meerkatflow:review` in a new session). Start brainstorm on your own whenever the request leaves something non-trivial open, even if no skill was named; the user can say to skip it
 - Small change that already has an investigation/handoff doc, or "plan only" → `meerkatflow:plan` directly
 - Review the current diff / "ready to commit or open a PR?" → `meerkatflow:review`
 - Bug / failure → `meerkatflow:debug`

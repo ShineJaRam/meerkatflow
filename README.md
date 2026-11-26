@@ -24,7 +24,7 @@ The rules are active in every session from the start. Say "normal mode" to turn 
 ## How a change flows
 
 ```
-brainstorm → spec → plan → execute → verifying-against-criteria (90+) → verify-runtime
+brainstorm → spec → plan → execute → verifying-against-criteria (90+) → verify-runtime → review (new session)
 ```
 
 You do not have to start at the top. The agent picks the entry point:
@@ -109,7 +109,7 @@ meerkatflow assumes nothing about your project. Everything below is a default; y
 |---|---|
 | Document language | The user's language |
 | Agent documents `<docs>` | `.meerkatflow/` |
-| Browser tool | Whatever browser automation the session has. A personal or project plugin with its own `measure` notes decides which tool and how |
+| Browser tool | The first that works of ego-browser (ego lite) → Aside CLI → Playwright → Claude in Chrome. A personal or project plugin with its own `measure` notes can pick another |
 | Worktree and branch | Sibling directory `feature-<key>`, branch `feature/<key>`. `<key>` is your issue key (asked for, never invented) or a short topic slug |
 | Commit mode in `execute` | Asked once per run; a rule in `CLAUDE.md` can fix it. No answer → at the end, by you |
 | Commit and PR format | The repository's recent history and PR template |

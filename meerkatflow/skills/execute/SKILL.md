@@ -1,6 +1,6 @@
 ---
 name: execute
-description: Use when executing an approved implementation plan (from meerkatflow:plan) in the current session. Dispatches a fresh implementer subagent per task (or runs inline for a 1–2 task plan or on request), reviews the whole change once at the end, tracks progress in a ledger, commits per task or leaves one commit to the user as the user chooses, and hands off to meerkatflow:verifying-against-criteria, then meerkatflow:verify-runtime, at the end.
+description: Use when executing an approved implementation plan (from meerkatflow:plan) in the current session. Dispatches a fresh implementer subagent per task (or runs inline for a 1–2 task plan or on request), reviews the whole change once at the end, tracks progress in a ledger, commits per task or leaves one commit to the user as the user chooses, and hands off to meerkatflow:verifying-against-criteria, then meerkatflow:verify-runtime, then meerkatflow:review in a new session, at the end.
 ---
 
 # Execute
@@ -157,16 +157,26 @@ Log the commit hash next to the complete line. Fix rounds after the task loop (f
    - Fail: snapshot `S=runtime-R` → send the failed items (condition, expected, observed, evidence path) to **one** implementer → package with the same `S`, rebundle `final-diff.md`, rerun step 6 on the same plan when the fix changed behavior code (a markup- or style-only fix skips it), then rerun the failed items plus items sharing their code path.
    - Not measured items go to the user with their reason, not to an implementer.
    - At most 2 runtime fix rounds. Anything still failing after that, or the same item failing twice in a row, stop and report to the user.
-8. **Record and report.** If the harness has persistent project memory, record only what the code and git history will not show: pitfalls found, user decisions (D#, only what the user chose) that outlive this work, questions still open, what was not measured. Progress and status stay in the ledger. Then the final message, in the user's language:
+8. **Fresh-session review.** Once runtime verification has no failing item (pass, `no runtime items`, or only not-measured items left), open a new agent session in the same worktree that runs `meerkatflow:review`. It reads the change without this session's context, which a subagent dispatched from here still gets through its brief. When you stopped to report failures, skip the launch and put the command from the last option below in the report.
+   - Prompt, with nothing else from this session: `Run meerkatflow:review on the changes in <worktree absolute path>. Read <spec path> and <plan path> only to check recorded decisions before flagging something; do not grade against them.` Keep quotes, backticks and `$` out of it so the shell passes it unchanged.
+   - Open it with the session tool this session runs inside, otherwise the first whose CLI answers. Orca checked 2026-11; the herdr and Paseo lines follow their docs (2026-11).
+     - Orca (`ORCA_TERMINAL_HANDLE` set inside it): `orca agent launch --agent claude --worktree path:<worktree> --prompt "<prompt>" --json`
+     - herdr (`HERDR_ENV=1` inside it): `herdr pane split --direction right --cwd <worktree> --no-focus`, then `herdr pane run <new pane_id> 'claude "<prompt>"'`
+     - Paseo (`PASEO_AGENT_ID` set inside it): from the worktree, `paseo run --provider claude --no-wait "<prompt>"`. The user answers it in the Paseo app or with `paseo send <id> "<text>"`.
+     - None of them: give the user `cd <worktree> && claude "<prompt>"` to run in a new terminal. If they cannot open another session there, dispatch one fresh subagent with the same prompt and nothing else, bring its report to the user, and fix only the items they pick. Say in the report that the review ran as a subagent, not a new session.
+   - Read the new session's screen once (`orca terminal read --terminal <handle> --screen`, `herdr pane read <pane_id> --source visible`, `paseo logs <id> --tail 20`). If a start-up question (trusting the folder, approving project MCP servers) holds the prompt back, tell the user it is waiting for them; do not answer it yourself.
+   - Do not wait for the review. Its findings are fixed in that session, on the items the user picks there.
+9. **Record and report.** If the harness has persistent project memory, record only what the code and git history will not show: pitfalls found, user decisions (D#, only what the user chose) that outlive this work, questions still open, what was not measured. Progress and status stay in the ledger. Then the final message, in the user's language:
    - **Before → after:** old flow → what went wrong → new flow, in 2–4 plain sentences told through one concrete scenario (what the user does → what happens), readable without knowing the identifiers.
    - **Decisions I made:** every `Ruling:` line in the ledger, in order, with cost.
    - **Deferred Minors:** every `minor (deferred)` line.
    - **Runtime verification:** verdict, failed or not measured items with reasons, the result file path.
+   - **Fresh review:** where the review session runs (tool and tab or agent id), or the command to start it.
    - at-end: change summary and a commit message draft per `meerkatflow:pr`. per-task: the list of commits. Offer the PR body draft in one line.
-9. Do not delete the workspace. The user cleans it up after committing.
+10. Do not delete the workspace. The user cleans it up after committing.
 
 ## Inline mode
 
-Use when the user asks for inline execution, the plan has 1–2 tasks, or there is no subagent tool. Same order, you implement. Per task: snapshot → implement → check verification output → ledger. Always do Finish steps 1–7. Final review: dispatch the reviewer as usual. You wrote the code, so your own read is not the review. Only with no subagent tool, read `final-diff.md` yourself against [final-reviewer.md](final-reviewer.md) and say in the report that it was a self-review.
+Use when the user asks for inline execution, the plan has 1–2 tasks, or there is no subagent tool. Same order, you implement. Per task: snapshot → implement → check verification output → ledger. Always do Finish steps 1–8. Final review: dispatch the reviewer as usual. You wrote the code, so your own read is not the review. Only with no subagent tool, read `final-diff.md` yourself against [final-reviewer.md](final-reviewer.md) and say in the report that it was a self-review.
 
 With `TDD: on`, follow the test-first order in [implementer.md](implementer.md) for each Test map row, and keep the failing output in the ledger.

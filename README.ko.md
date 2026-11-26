@@ -24,7 +24,7 @@ claude plugin install meerkatflow@dev_meerkat
 ## 변경이 흘러가는 순서
 
 ```
-brainstorm → spec → plan → execute → verifying-against-criteria (90점 이상) → verify-runtime
+brainstorm → spec → plan → execute → verifying-against-criteria (90점 이상) → verify-runtime → review (새 세션)
 ```
 
 처음부터 시작하지 않아도 된다. 에이전트가 들어갈 지점을 고른다:
@@ -109,7 +109,7 @@ meerkatflow 는 프로젝트를 가정하지 않는다. 아래는 기본값이�
 |---|---|
 | 문서 언어 | 사용자의 언어 |
 | 에이전트 문서 위치 `<docs>` | `.meerkatflow/` |
-| 브라우저 도구 | 세션에 있는 브라우저 자동화 도구. 어느 도구를 어떻게 쓸지는 개인·프로젝트 플러그인의 `measure` 노트가 정한다 |
+| 브라우저 도구 | ego-browser(ego lite) → Aside CLI → Playwright → Claude in Chrome 중 먼저 되는 것. 개인·프로젝트 플러그인의 `measure` 노트가 다른 도구를 정할 수 있다 |
 | 워크트리·브랜치 | 형제 디렉토리 `feature-<key>`, 브랜치 `feature/<key>`. `<key>` 는 이슈 키(물어보고, 지어내지 않는다) 또는 짧은 주제 slug |
 | `execute` 커밋 방식 | 실행마다 한 번 묻는다. `CLAUDE.md` 규칙으로 고정 가능. 답이 없으면 마지막에 사용자가 |
 | 커밋·PR 양식 | 저장소의 최근 이력과 PR 템플릿 |
