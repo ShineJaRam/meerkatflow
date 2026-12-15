@@ -5,7 +5,7 @@ description: Use after code-level verification passes (meerkatflow:verifying-aga
 
 # Verify runtime
 
-Code-level verification says the code should work. This says it does: you run the program and watch each promised behavior happen. Tool mechanics (finding the instance, driving the browser, reading state, service checks) live in `meerkatflow:measure`; load it, and any personal or project measure notes, before starting.
+Code-level verification says the code should work. This says it does: you run the program and watch each promised behavior happen. Tool mechanics (finding the instance, driving the browser, reading state, service checks) live in `meerkatflow:measure`; load it, along with the active harness's browser/measure skill (`ego-browser` in Antigravity, `personal-measure` in Codex, or Claude Code's browser skill) and any project measure notes (e.g. `zenius-measure`), before starting.
 
 **Verifier, not implementer.** Never edit code. Failures go back to whoever called you.
 

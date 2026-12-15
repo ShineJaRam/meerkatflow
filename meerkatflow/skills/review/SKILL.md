@@ -35,7 +35,7 @@ Before calling a guard dead or asking for a new one, find out whether the state 
 1. Verdict first: ready / ready after N fixes / not ready.
 2. Numbered findings, most severe first, each marked `must` / `should` / `optional`, so the user can answer "apply 1 and 3".
 3. Checks run and their results.
-4. Not measured: what was not checked in the running app. If the diff changes what the user sees and nothing was measured, say the verdict is static-only.
+4. Not measured: what was not checked in the running app. If this review runs in a new tab after `meerkatflow:execute` + `meerkatflow:verify-runtime`, check `.claude/verify/` and `<docs>/plans/*/progress.md` (if present) so `Not measured` accurately reflects what runtime verification already covered vs. what remains unmeasured, and recorded Rulings are respected. If the diff changes what the user sees and nothing was measured, say the verdict is static-only.
 
 ## 5. After the user picks
 

@@ -46,10 +46,11 @@ Before splitting tasks, list files to create/modify and each file's responsibili
 - Tasks are reviewed once, at the end. Add `**Review:** required` to a task that is hard to undo or widely shared (data migration, auth/permissions, public contract, money).
 - Fold setup/config work into the task that needs it.
 - Bundle many same-shaped small edits (same replacement across files) into one task.
+- Cleanup tasks that must stay until runtime verification finishes (e.g. removing temporary test files/fixtures): mark `**Phase:** post-runtime` so they run after `verify-runtime` rather than blocking code-level verification.
 
 ## 3. Document format
 
-Headings and body in the document's language. Keep `Task N`, the `AC#` ids, and the literal headings `Global Constraints` and `Acceptance Criteria` (other skills look for them).
+Headings and body in the document's language. Keep `Task N`, the `AC#` ids, and the literal headings `Global Constraints` and `Acceptance Criteria` (e.g. `## 검증 기준 (Acceptance Criteria)` — other skills look for them).
 
 ````markdown
 # <feature> implementation plan
@@ -60,7 +61,7 @@ Headings and body in the document's language. Keep `Task N`, the `AC#` ids, and 
 
 ## Global Constraints
 - <global rules from the spec, values copied verbatim> (e.g. token names, copy text, prohibitions)
-- <standing rules from session rules / CLAUDE.md that implementers must obey, copied verbatim> (e.g. comment policy, test-file policy, which tool runs verification commands)
+- <standing rules from session rules / AGENTS.md / CLAUDE.md that implementers must obey, copied verbatim> (e.g. comment policy, test-file policy, which tool runs verification commands). For any rule that can be checked mechanically, add `Check: <command or regex>` inline so `execute` and `verifying-against-criteria` can run it directly.
 - Implementers do not commit
 
 ## Runtime checklist
@@ -99,7 +100,7 @@ Headings and body in the document's language. Keep `Task N`, the `AC#` ids, and 
 - AC1: <spec AC copied, with owning Task number>
 ````
 
-Subagents never see the session rules. A standing rule that is not written into Global Constraints does not exist for the implementer.
+Subagents may not see every session or project rule. A standing rule that is not written into Global Constraints does not reliably exist for the implementer.
 
 Test map levels:
 - `scenario` is the default: reproduce the user's action through the public interface (render and interact with a component, send a request, call a CLI). It does not mean end-to-end.

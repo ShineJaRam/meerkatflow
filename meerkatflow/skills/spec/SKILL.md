@@ -51,10 +51,10 @@ Save to the feature worktree: `<docs>/specs/YYYY-MM-DD-<topic>.md`.
    git -C "$M" worktree add "$(dirname "$M")/feature-$K" -b "feature/$K" <main branch>
    ```
    If `feature/<key>` exists only on the remote, drop `-b`: `git -C "$M" worktree add <path> "feature/$K"`.
-4. Dependencies: if the project has a worktree setup rule (session rules, CLAUDE.md), follow it. Otherwise install them the way the project normally does.
-5. From now on start every Bash command with `cd <worktree absolute path>` (cwd resets per call). Tell the user the worktree path in one line.
+4. Dependencies: if the project has a worktree setup rule (session rules, `AGENTS.md`, `CLAUDE.md`, or `orca worktree create`), follow it first. Otherwise install them the way the project normally does.
+5. From now on run every command in `<worktree absolute path>` (cwd resets per call; on Windows/PowerShell use `Set-Location` or `git -C`, and adjust bash syntax accordingly). Tell the user the worktree path in one line.
 
-Required sections. Write headings and body in the document's language, but keep the ids `D#` / `AC#` and the literal words `Acceptance Criteria` in that heading (other skills look for them):
+Required sections. Write headings and body in the document's language, but keep the ids `D#` / `AC#` and the literal words `Acceptance Criteria` in that heading (e.g. `## 검증 기준 (Acceptance Criteria)` — other skills look for `Acceptance Criteria`):
 
 ```markdown
 # <title>

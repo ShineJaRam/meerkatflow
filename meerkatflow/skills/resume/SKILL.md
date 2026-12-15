@@ -35,6 +35,7 @@ Tell the user the path.
 - Skip files whose first user_message starts with "The following is the Codex agent history whose request action you are assessing" (approval-review helper sessions).
 - Claude Code: `~/.claude/projects/<project-slug>/<session-id>.jsonl`.
 - Plan workspace: `<docs>/plans/<plan-name>/progress.md` ledger, if meerkatflow was used.
+- Verification state & reports: `.claude/verify/state.json`, `*-feedback*.md`, and `*-runtime.md` in the worktree (shared across Claude Code, Codex, and Antigravity).
 
 ### 2. Extract the conversation
 

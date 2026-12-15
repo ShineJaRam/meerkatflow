@@ -16,7 +16,7 @@ Run the plan with a fresh implementer subagent per task and one review of the wh
 
 ## Setup
 
-1. **Pin the worktree.** Code changes only in the feature worktree. If the session started on main, switch with `EnterWorktree` (deferred: `ToolSearch("select:EnterWorktree")`, checked 2026-10), or **start every Bash command with `cd <worktree absolute path>`** as below. Put the absolute worktree path in every implementer/reviewer dispatch.
+1. **Pin the worktree.** Code changes only in the feature worktree. If the session started on main: in Claude Code, switch with `EnterWorktree` (deferred: `ToolSearch("select:EnterWorktree")`); in Antigravity/Codex or when using project worktree rules, create/switch per project rules (e.g. `orca worktree create` or `git worktree add`) and run every command in `<worktree absolute path>`. Put the absolute worktree path in every implementer/reviewer dispatch. On Windows (`pwsh`), use PowerShell syntax (`$env:GIT_INDEX_FILE = ...`) instead of inline bash `VAR=val cmd`.
 2. **Plan location.** Plan and spec must be in this worktree's `<docs>` (gitignored, so per worktree). If they are on main, move them, fix the Spec path inside the plan, then start. Never keep two copies.
 3. Create the workspace. `<plan-name>` is the plan filename without `.md` (with the extension, mkdir collides with the plan file). The ledger is `progress.md` inside it.
    ```bash
@@ -33,6 +33,8 @@ Run the plan with a fresh implementer subagent per task and one review of the wh
 
 ## Task loop
 
+Skip any task marked `**Phase:** post-runtime` during the main task loop (log `Task N: deferred (post-runtime)`) and run it in Finish step 7a after `verify-runtime` passes.
+
 ### 1. Snapshot
 
 Bash loses shell vars and cwd every call. Pass values through files; restate `W`, `D`, `S` in every command.
@@ -47,6 +49,8 @@ GIT_INDEX_FILE="$I" git add -A 2>/dev/null; GIT_INDEX_FILE="$I" git write-tree >
 
 A temp index captures the whole working tree (untracked files included, gitignored excluded) as a tree object. The real index and working tree are untouched. Log the `$S.base` value in the ledger.
 
+On Windows (`pwsh`), use `$env:GIT_INDEX_FILE = $I; git add -A 2>$null; git write-tree > "$D/$S.base"; Remove-Item Env:GIT_INDEX_FILE -ErrorAction SilentlyContinue; Remove-Item $I -Force` (same pattern for step 4, step 6 commit, and Finish step 2).
+
 ### 2. Dispatch implementer
 
 - Extract Task N's body from the plan into `$D/task-N-brief.md`. Implementers never read the whole plan.
@@ -57,11 +61,10 @@ A temp index captures the whole working tree (untracked files included, gitignor
 - Never run implementers in parallel (conflicts).
 - Bundle several same-shaped small fixes into one implementer.
 
-**Model:** always explicit. Omitted = inherits the session model (most expensive).
-- Plan has complete code, 1–2 files → haiku
-- Multi-file wiring, judgment needed → sonnet
-- Design judgment, broad code understanding → opus
-- Reviewers at least sonnet
+**Model (by active harness):**
+- **Claude Code** (always explicit): complete code, 1–2 files → `haiku`; multi-file wiring/judgment → `sonnet`; design judgment/broad code → `opus`; reviewers at least `sonnet`.
+- **Antigravity** (`invoke_subagent`): default `'inherit'` (or `'flash'`/`'flash_lite'` for trivial 1–2 file complete-code tasks; `'pro'` for complex design judgment); reviewers at least `'inherit'`.
+- **Codex**: use the session's default model unless the harness exposes a specific lighter/stronger tier.
 
 ### 3. Handle the report
 
@@ -101,7 +104,7 @@ Runs only when step 4 found a gap or a task review returned findings.
 - In scope: step-4 gaps, spec ❌, Critical, Important, confirmed ⚠️.
 - Minor stays out; log `Task N: minor (deferred): ...`.
 - Findings conflicting with what the plan mandates: decide by the spec, log a Ruling, then act.
-- Rounds 1–2: resume the original implementer with the findings verbatim. SendMessage is deferred; load once with `ToolSearch("select:SendMessage")` (checked 2026-10). Round 3: fresh implementer on a stronger model with brief, report, findings.
+- Rounds 1–2: resume the original implementer with the findings verbatim using the active harness's agent-messaging tool (Claude Code: `SendMessage` via `ToolSearch("select:SendMessage")`; Antigravity: `send_message`; Codex: `send_input`). Round 3: fresh implementer on a stronger model with brief, report, findings.
 - Every round: snapshot with `S=task-N-fixR` (step 1) **right before** the fix dispatch, then package with the same `S` (step 4) so only the fix is captured. If a task review ran, scoped re-review on that diff (each finding ADDRESSED / NOT ADDRESSED + new issues in the fix only); otherwise check the fix diff yourself.
 - Still open after 3 rounds: you rule. Reviewer wrong → park. Real but no downstream impact → park. Later tasks depend on it → decide a minimal fix as a Ruling and carry it into the next dispatch. Log everything. Never drop silently.
 
@@ -136,7 +139,7 @@ Log the commit hash next to the complete line. Fix rounds after the task loop (f
    GIT_INDEX_FILE="$I" git add -A 2>/dev/null; N=$(GIT_INDEX_FILE="$I" git write-tree); rm -f "$I"
    { git diff --stat $B $N; git diff -U10 $B $N; } > "$D/final-diff.md"
    ```
-3. **Constraint scan.** For every Global Constraint that can be checked mechanically, scan `final-diff.md`. Examples: a no-new-comments rule → `grep -nE '^\+\s*(//|/\*|\*|#|<!--)' $D/final-diff.md`; a no-test-files rule → `grep -nE '^\+\+\+ .*(__tests__|\.test\.|\.spec\.|_test\.)' $D/final-diff.md`. Violations are sent to one implementer for removal (snapshot/package as usual), then rebundle.
+3. **Constraint scan.** Run every `Check:` command/pattern declared in `Global Constraints` against `final-diff.md`, plus any mechanical checks for remaining constraints (e.g., no-new-comments or no-test-files). Violations are sent to one implementer for removal (snapshot/package as usual), then rebundle.
 4. **Final code review.** Dispatch one reviewer on `final-diff.md` (opus; sonnet is enough for a 1–2 file diff). Template: [final-reviewer.md](final-reviewer.md)
    - Critical/Important: snapshot `S=final-review` → send all findings to **one** implementer → package with the same `S` → one scoped re-review.
    - Rule on anything left and log Rulings. Minor → `final: minor (deferred): ...`.
@@ -157,13 +160,14 @@ Log the commit hash next to the complete line. Fix rounds after the task loop (f
    - Fail: snapshot `S=runtime-R` → send the failed items (condition, expected, observed, evidence path) to **one** implementer → package with the same `S`, rebundle `final-diff.md`, rerun step 6 on the same plan when the fix changed behavior code (a markup- or style-only fix skips it), then rerun the failed items plus items sharing their code path.
    - Not measured items go to the user with their reason, not to an implementer.
    - At most 2 runtime fix rounds. Anything still failing after that, or the same item failing twice in a row, stop and report to the user.
+   - **7a. Post-runtime cleanup:** once runtime verification passes (or reports `no runtime items`), run any `**Phase:** post-runtime` tasks (snapshot → implementer → package → verify), then rebundle `final-diff.md`.
 8. **Fresh-session review.** Once runtime verification has no failing item (pass, `no runtime items`, or only not-measured items left), open a new agent session in the same worktree that runs `meerkatflow:review`. It reads the change without this session's context, which a subagent dispatched from here still gets through its brief. When you stopped to report failures, skip the launch and put the command from the last option below in the report.
    - Prompt, with nothing else from this session: `Run meerkatflow:review on the changes in <worktree absolute path>. Read <spec path> and <plan path> only to check recorded decisions before flagging something; do not grade against them.` Keep quotes, backticks and `$` out of it so the shell passes it unchanged.
    - Open it with the session tool this session runs inside, otherwise the first whose CLI answers. Orca checked 2026-11; the herdr and Paseo lines follow their docs (2026-11).
      - Orca (`ORCA_TERMINAL_HANDLE` set inside it): `orca agent launch --agent claude --worktree path:<worktree> --prompt "<prompt>" --json`
      - herdr (`HERDR_ENV=1` inside it): `herdr pane split --direction right --cwd <worktree> --no-focus`, then `herdr pane run <new pane_id> 'claude "<prompt>"'`
      - Paseo (`PASEO_AGENT_ID` set inside it): from the worktree, `paseo run --provider claude --no-wait "<prompt>"`. The user answers it in the Paseo app or with `paseo send <id> "<text>"`.
-     - None of them: give the user `cd <worktree> && claude "<prompt>"` to run in a new terminal. If they cannot open another session there, dispatch one fresh subagent with the same prompt and nothing else, bring its report to the user, and fix only the items they pick. Say in the report that the review ran as a subagent, not a new session.
+     - None of them (or running inside Antigravity/IDE): guide the user to open a **new tab / new session (`새 탭`)** in the same worktree (or run `cd <worktree> && claude "<prompt>"` / `codex "<prompt>"`) to run `meerkatflow:review`. If they cannot open another session there, dispatch one fresh subagent with the same prompt and nothing else, bring its report to the user, and fix only the items they pick. Say in the report that the review ran as a subagent, not a new session.
    - Read the new session's screen once (`orca terminal read --terminal <handle> --screen`, `herdr pane read <pane_id> --source visible`, `paseo logs <id> --tail 20`). If a start-up question (trusting the folder, approving project MCP servers) holds the prompt back, tell the user it is waiting for them; do not answer it yourself.
    - Do not wait for the review. Its findings are fixed in that session, on the items the user picks there.
 9. **Record and report.** If the harness has persistent project memory, record only what the code and git history will not show: pitfalls found, user decisions (D#, only what the user chose) that outlive this work, questions still open, what was not measured. Progress and status stay in the ledger. Then the final message, in the user's language:
